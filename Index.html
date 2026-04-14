@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DCR Chatbot Simulator</title>
+<style>
+:root{--snap-yellow:#FFFC00;--snap-blue:#00ADEF}
+body{margin:0;background:#111;display:flex;justify-content:center;align-items:center;height:100vh;font-family:Arial,sans-serif}
+
+/* 9:16 phone frame */
+#phone{width:360px;height:640px; /* 9:16 */ background:#fff;border-radius:35px;border:10px solid #333;overflow:hidden;position:relative}
+
+/* Statusbar */
+.statusbar{height:20px;padding:5px 10px;font-size:12px;display:flex;justify-content:space-between;align-items:center;background:#000;color:#fff}
+
+.header{background:var(--snap-yellow);padding:10px;text-align:center;font-weight:bold;display:flex;align-items:center;justify-content:center;position:relative}
+.back{position:absolute;left:10px;cursor:pointer}
+
+.screen{position:absolute;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;background:#fff;transform:translateX(100%);transition:transform 0.3s ease}
+.screen.active{transform:translateX(0)}
+.screen.prev{transform:translateX(-100%)}
+
+.chat-list{flex:1;overflow-y:auto}
+.chat-item{padding:15px;border-bottom:1px solid #eee;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+.chat-left{display:flex;gap:10px;align-items:center}
+.avatar{width:35px;height:35px;border-radius:50%;background:#ddd}
+.unread{width:10px;height:10px;background:var(--snap-blue);border-radius:50%}
+
+#chat{flex:1;padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:80%;padding:10px 15px;border-radius:18px;font-size:14px}
+.bot{align-self:flex-start;background:#f1f1f1;border-left:4px solid var(--snap-blue)}
+.user{align-self:flex-end;background:var(--snap-blue);color:#fff}
+
+#inputArea{padding:10px;border-top:1px solid #eee;display:flex;gap:10px}
+input{flex:1;padding:10px;border-radius:20px;border:1px solid #ddd}
+button{background:var(--snap-blue);border:none;color:#fff;width:40px;height:40px;border-radius:50%}
+
+.typing{font-size:12px;color:#888}
+</style>
+</head>
+<body>
+
+<div id="phone">
+
+<div class="statusbar">
+  <div id="time"></div>
+  <div>🔋</div>
+</div>
+
+<!-- CHAT LIST -->
+<div class="screen active" id="listScreen">
+  <div class="header">Chats</div>
+  <div class="chat-list">
+    <div class="chat-item" onclick="openChat()">
+      <div class="chat-left"><div class="avatar"></div><div>👻 Support Check-in</div></div>
+      <div class="unread" id="notif"></div>
+    </div>
+    <div class="chat-item"><div class="chat-left"><div class="avatar"></div><div>🔥 Groepschat</div></div></div>
+    <div class="chat-item"><div class="chat-left"><div class="avatar"></div><div>Lisa</div></div></div>
+    <div class="chat-item"><div class="chat-left"><div class="avatar"></div><div>Jayden</div></div></div>
+    <div class="chat-item"><div class="chat-left"><div class="avatar"></div><div>Noah</div></div></div>
+  </div>
+</div>
+
+<!-- CHAT SCREEN -->
+<div class="screen" id="chatScreen">
+  <div class="header">
+    <span class="back" onclick="goBack()">←</span>
+    👻 Support Check-in
+  </div>
+  <div id="chat"></div>
+  <div id="inputArea">
+    <input id="input" placeholder="Typ een bericht...">
+    <button onclick="send()">➤</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+let phase="checkin";let questionCount=0;
+const chat=document.getElementById("chat");const input=document.getElementById("input");
+
+// statusbar time
+function updateTime(){const d=new Date();document.getElementById('time').innerText=d.getHours().toString().padStart(2,'0')+":"+d.getMinutes().toString().padStart(2,'0');}
+setInterval(updateTime,1000);updateTime();
+
+function openChat(){
+  document.getElementById("chatScreen").classList.add("active");
+  document.getElementById("listScreen").classList.add("prev");
+  document.getElementById("notif").style.display="none";
+  chat.innerHTML="";
+  addMsg("Hey… hoe was je dag vandaag écht? ✨","bot");
+}
+
+function goBack(){
+  document.getElementById("chatScreen").classList.remove("active");
+  document.getElementById("listScreen").classList.remove("prev");
+}
+
+function addMsg(text,type){
+  const m=document.createElement("div");m.className="msg "+type;m.innerText=text;chat.appendChild(m);chat.scrollTop=chat.scrollHeight;
+}
+
+function showTyping(){const t=document.createElement("div");t.id="typing";t.className="typing";t.innerText="Sam typt...";chat.appendChild(t)}
+function removeTyping(){document.getElementById("typing")?.remove()}
+
+function botFlow(text){
+if(text.includes("zelfmoord")||text.includes("ik wil dood")||text.includes("geen zin meer")){
+  return "Het klinkt alsof het echt heel zwaar is. Je hoeft hier niet alleen doorheen. Neem contact op met 113 (113.nl of bel 113).";
+}
+
+if(phase==="checkin"){phase="verdieping";return "Dank je dat je dat deelt. Wil je er iets meer over vertellen?"}
+
+if(phase==="verdieping"){questionCount++;
+const vragen=["Wanneer merk je dit het meest?","Wat gaat er dan door je hoofd?","Twijfel je soms of het ‘erg genoeg’ is?","Praat je hier met iemand over?","Weet je waar je terecht kan?"];
+if(questionCount>=5){phase="afsluiting";return "Je kunt ook praten met de Kindertelefoon (0800-0432) of chatten via hun site 💛"}
+return vragen[questionCount-1];}
+
+if(phase==="afsluiting"){return "Ik ben hier om te luisteren. Je mag blijven delen."}
+return "Ik luister..."}
+
+function send(){
+const val=input.value.trim().toLowerCase();if(!val)return;
+addMsg(input.value,"user");input.value="";showTyping();
+setTimeout(()=>{removeTyping();addMsg(botFlow(val),"bot")},900)}
+
+input.addEventListener("keypress",e=>{if(e.key==="Enter")send()});
+</script>
+
+</body>
+</html>
